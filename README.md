@@ -2,7 +2,7 @@
 
 An interactive drama engine and the live ops tools that sit around it. Play a short original mystery, see its full story graph, validate it for soft locks and paywalled endings, and simulate its premium choice economy.
 
-Built by Elga Roberson, Senior Producer and Narrative Operations Lead. Six years running a weekly live service interactive story pipeline on Episodes (52 stories a year, 300 writers, 10 million monthly views). Branchline turns the production problems from that job into working software.
+Built by Elga Roberson, Senior Producer and Narrative Operations Lead. Six years running a weekly live service interactive story pipeline on Episodes. Branchline turns the production problems from that job into working software.
 
 ## Try it
 
