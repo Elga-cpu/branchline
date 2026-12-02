@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Branchline: interactive drama engine and live ops toolkit</title>
+<meta name="description" content="A playable branching mystery with a built in story validator and monetization simulator. By Elga Roberson.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0D0D0D; --panel:#161616; --line:#2a2a2a; --text:#ECE8E1; --dim:#9a958c; --amber:#C8922A; --good:#6BBF8A; --bad:#D9695F; --neutral:#8aa0b8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 Inter, system-ui, sans-serif; }
+  header { padding:28px 24px 8px; max-width:960px; margin:0 auto; }
+  h1 { font:700 28px 'Space Grotesk', Inter, system-ui, sans-serif; margin:0; letter-spacing:.2px; }
+  h1 span { color:var(--amber); }
+  .sub { color:var(--dim); margin:4px 0 0; }
+  nav { max-width:960px; margin:16px auto 0; padding:0 24px; display:flex; gap:6px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+  nav button { background:none; border:0; color:var(--dim); font:500 15px Inter; padding:10px 14px; cursor:pointer; border-bottom:2px solid transparent; }
+  nav button.on { color:var(--amber); border-color:var(--amber); }
+  main { max-width:960px; margin:0 auto; padding:24px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px; }
+  .hud { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .chip { background:#1d1d1d; border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-size:13px; color:var(--dim); }
+  .chip.amber { color:var(--amber); border-color:#5a4416; }
+  .chip.clue { color:var(--text); }
+  .story p { font-size:18px; margin:0 0 14px; }
+  .choices { display:grid; gap:10px; margin-top:20px; }
+  .choice { text-align:left; background:#1b1b1b; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:12px 14px; font:500 16px Inter; cursor:pointer; }
+  .choice:hover:not(:disabled) { border-color:var(--amber); }
+  .choice:disabled { opacity:.45; cursor:not-allowed; }
+  .choice.premium { border-color:#5a4416; background:#1c1710; }
+  .tag { display:block; font-size:12px; color:var(--amber); margin-top:2px; font-weight:500; }
+  .btn { background:var(--amber); color:#111; border:0; border-radius:8px; padding:9px 16px; font:600 14px Inter; cursor:pointer; }
+  .btn.ghost { background:none; color:var(--dim); border:1px solid var(--line); }
+  .ending { border-left:3px solid var(--amber); padding-left:14px; margin-top:6px; }
+  .ending h2 { font:700 22px 'Space Grotesk', Inter, system-ui, sans-serif; margin:0 0 6px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--dim); font-weight:500; }
+  .ok { color:var(--good); } .warn { color:var(--amber); } .err { color:var(--bad); }
+  .bar { background:#222; border-radius:4px; height:10px; position:relative; min-width:120px; }
+  .bar i { position:absolute; left:0; top:0; bottom:0; background:var(--amber); border-radius:4px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:14px 0; }
+  .stat { background:#1b1b1b; border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .stat b { display:block; font:700 22px 'Space Grotesk', Inter, system-ui, sans-serif; color:var(--amber); }
+  .stat span { font-size:12px; color:var(--dim); }
+  .ctrl { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin:14px 0; }
+  .ctrl label { font-size:13px; color:var(--dim); display:block; }
+  .ctrl input[type=range] { width:100%; accent-color:var(--amber); }
+  .note { color:var(--dim); font-size:13px; }
+  h3 { font:700 17px 'Space Grotesk', Inter, system-ui, sans-serif; margin:22px 0 8px; }
+  svg text { font:11px Inter, sans-serif; fill:var(--text); }
+  .mapwrap { overflow:auto; border:1px solid var(--line); border-radius:10px; background:#111; }
+  footer { max-width:960px; margin:0 auto; padding:10px 24px 40px; color:var(--dim); font-size:13px; }
+  a { color:var(--amber); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Branch<span>line</span></h1>
+  <p class="sub">A playable interactive mystery and the live ops tools behind it. Play it, map it, validate it, and simulate its economy.</p>
+</header>
+<nav id="tabs">
+  <button data-tab="play" class="on">Play</button>
+  <button data-tab="map">Story map</button>
+  <button data-tab="validate">Validator</button>
+  <button data-tab="sim">Simulator</button>
+</nav>
+<main>
+  <section id="play"></section>
+  <section id="map" hidden></section>
+  <section id="validate" hidden></section>
+  <section id="sim" hidden></section>
+</main>
+<footer>Built by Elga Roberson. Original story and systems. Gems are a demo currency, no real payments occur. Simulator inputs are assumptions, not measured data.</footer>
+
+<script src="story.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  var S = window.STORY, E = window.Engine;
+  var state = E.createState(S, { gems: 20 });
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pct(x) { return (x * 100).toFixed(1) + '%'; }
+
+  /* ---------- Tabs ---------- */
+  document.querySelectorAll('#tabs button').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      ['play', 'map', 'validate', 'sim'].forEach(function (t) { $(t).hidden = t !== b.dataset.tab; });
+      if (b.dataset.tab === 'map') renderMap();
+      if (b.dataset.tab === 'validate') renderValidate();
+      if (b.dataset.tab === 'sim' && !$('sim').dataset.ready) { $('sim').dataset.ready = 1; renderSim(); }
+    };
+  });
+
+  /* ---------- Play ---------- */
+  function renderPlay() {
+    var n = S.nodes[state.node];
+    var minutes = Math.max(0, S.startMinutes - state.time * S.minutesPerTick);
+    var h = '<div class="panel"><div class="hud">' +
+      '<span class="chip amber">' + minutes + ' min to dock</span>' +
+      '<span class="chip amber">' + state.gems + ' gems</span>';
+    Object.keys(state.flags).forEach(function (f) { h += '<span class="chip clue">' + esc(S.clues[f] || f) + '</span>'; });
+    h += '</div><div class="story">';
+    if (n.ending) h += '<div class="ending"><h2>' + esc(n.ending.title) + '</h2>';
+    n.text.forEach(function (p) { h += '<p>' + esc(p) + '</p>'; });
+    if (n.ending) h += '</div>';
+    h += '</div>';
+    if (n.ending) {
+      h += '<p class="note">Ending type: ' + n.ending.type + '. Gems left: ' + state.gems + '. Gems spent this run: ' + state.spent + '.</p>' +
+           '<div class="choices"><button class="btn" id="again">Play again</button></div>';
+    } else {
+      h += '<div class="choices">';
+      E.available(S, state).forEach(function (a) {
+        var c = a.choice;
+        h += '<button class="choice' + (a.premium ? ' premium' : '') + '" data-i="' + a.index + '"' + (a.affordable ? '' : ' disabled') + '>' + esc(c.text);
+        if (a.premium) h += '<span class="tag">' + c.cost + ' gems, ' + esc(S.tiers[c.tier]) + (c.note ? '. ' + esc(c.note) : '') + (a.affordable ? '' : ' (not enough gems)') + '</span>';
+        h += '</button>';
+      });
+      h += '</div>';
+    }
+    h += '<p style="margin-top:16px"><button class="btn ghost" id="gems">Add 30 demo gems</button> <button class="btn ghost" id="restart">Restart</button></p></div>';
+    $('play').innerHTML = h;
+    document.querySelectorAll('.choice').forEach(function (b) {
+      b.onclick = function () { state = E.choose(S, state, +b.dataset.i); renderPlay(); window.scrollTo(0, 0); };
+    });
+    var again = $('again'); if (again) again.onclick = restart;
+    $('restart').onclick = restart;
+    $('gems').onclick = function () { state.gems += 30; renderPlay(); };
+  }
+  function restart() { state = E.createState(S, { gems: 20 }); renderPlay(); }
+
+  /* ---------- Story map ---------- */
+  function renderMap() {
+    var ids = Object.keys(S.nodes), depth = {}, queue = [S.start];
+    depth[S.start] = 0;
+    while (queue.length) {
+      var id = queue.shift();
+      (S.nodes[id].choices || []).forEach(function (c) {
+        if (depth[c.to] === undefined) { depth[c.to] = depth[id] + 1; queue.push(c.to); }
+      });
+    }
+    var cols = {};
+    ids.forEach(function (id) { var d = depth[id] === undefined ? 0 : depth[id]; (cols[d] = cols[d] || []).push(id); });
+    var W = 150, H = 38, GX = 50, GY = 14, pos = {}, maxRows = 0, maxCol = 0;
+    Object.keys(cols).forEach(function (d) {
+      maxCol = Math.max(maxCol, +d); maxRows = Math.max(maxRows, cols[d].length);
+      cols[d].forEach(function (id, r) { pos[id] = { x: 20 + d * (W + GX), y: 20 + r * (H + GY) }; });
+    });
+    var width = 40 + (maxCol + 1) * (W + GX), height = 40 + maxRows * (H + GY);
+    var visited = {}; state.path.forEach(function (p) { visited[p] = true; });
+    var svg = '<svg width="' + width + '" height="' + height + '" xmlns="http://www.w3.org/2000/svg">';
+    ids.forEach(function (id) {
+      (S.nodes[id].choices || []).forEach(function (c) {
+        var a = pos[id], b = pos[c.to]; if (!a || !b) return;
+        var x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2, mx = (x1 + x2) / 2;
+        var back = x2 <= x1;
+        var d = back ? 'M' + a.x + ',' + y1 + ' C' + (a.x - 40) + ',' + (y1 - 30) + ' ' + (b.x + W + 40) + ',' + (y2 - 30) + ' ' + (b.x + W) + ',' + y2
+                     : 'M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2;
+        var prem = (c.cost || 0) > 0;
+        svg += '<path d="' + d + '" fill="none" stroke="' + (prem ? '#C8922A' : '#555') + '" stroke-width="' + (prem ? 1.6 : 1) + '"' + (prem ? ' stroke-dasharray="5 3"' : '') + ' opacity="' + (back ? .3 : .75) + '"/>';
+      });
+    });
+    ids.forEach(function (id) {
+      var n = S.nodes[id], p = pos[id];
+      var fill = '#1b1b1b', stroke = visited[id] ? '#C8922A' : '#3a3a3a';
+      if (n.ending) { fill = { good: '#16301f', best: '#1d3a28', bad: '#3a1d1a', neutral: '#1c2733' }[n.ending.type] || fill; }
+      svg += '<g><rect x="' + p.x + '" y="' + p.y + '" width="' + W + '" height="' + H + '" rx="7" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (visited[id] ? 2 : 1) + '"/>' +
+        '<text x="' + (p.x + 10) + '" y="' + (p.y + 16) + '">' + esc(n.ending ? n.ending.title : id) + '</text>' +
+        '<text x="' + (p.x + 10) + '" y="' + (p.y + 30) + '" style="fill:#9a958c">' + (n.ending ? 'ending: ' + n.ending.type : (n.choices || []).length + ' choices') + '</text></g>';
+    });
+    svg += '</svg>';
+    $('map').innerHTML = '<div class="panel"><p class="note">Every node and choice in the story graph. Amber dashed lines are premium choices. Nodes outlined in amber are the ones on your current playthrough. Faint curves loop back to earlier nodes.</p><div class="mapwrap">' + svg + '</div></div>';
+  }
+
+  /* ---------- Validator ---------- */
+  function renderValidate() {
+    var r = E.validate(S);
+    var h = '<div class="panel"><p><b class="' + (r.ok ? 'ok' : 'err') + '">' + (r.ok ? 'Story passes all checks.' : 'Story has blocking errors.') + '</b> ' +
+      Object.keys(S.nodes).length + ' nodes, ' + r.states.toLocaleString() + ' play states explored (node, clues held, clock).</p>';
+    h += '<h3>Endings</h3><table><tr><th>Ending</th><th>Type</th><th>Fewest steps</th><th>Reachable without spending</th></tr>';
+    r.endings.forEach(function (e) {
+      h += '<tr><td>' + esc(e.title) + '</td><td>' + e.type + '</td><td>' + e.minStepsPaid + '</td><td class="' + (e.reachableFree ? 'ok' : 'warn') + '">' + (e.reachableFree ? 'Yes' : 'No, premium only') + '</td></tr>';
+    });
+    h += '</table>';
+    function list(title, items, cls) {
+      h += '<h3>' + title + '</h3>' + (items.length ? '<ul>' + items.map(function (x) { return '<li class="' + cls + '">' + esc(x) + '</li>'; }).join('') + '</ul>' : '<p class="note">None found.</p>');
+    }
+    list('Errors', r.errors, 'err');
+    list('Warnings', r.warnings, 'warn');
+    h += '<p class="note">The validator searches every reachable combination of node, collected clues, and clock tick, so it finds soft locks and paywalled endings a click through test would miss. Try it: add a choice with a missing target or a clue nobody sets in story.js and reload.</p></div>';
+    $('validate').innerHTML = h;
+  }
+
+  /* ---------- Simulator ---------- */
+  var simCfg = { tierConv: JSON.parse(JSON.stringify(E.DEFAULT_CONFIG.tierConv)), packPrice: 2.99, sessions: 5000 };
+  function renderSim() {
+    var h = '<div class="panel"><p>Simulates thousands of players with three spending profiles moving through the story. Adjust the assumed chance that a player buys each premium choice when it is shown, then run.</p><div class="ctrl">';
+    Object.keys(S.tiers).forEach(function (t) {
+      h += '<div><label>' + esc(S.tiers[t]) + ' base conversion: <b id="v_' + t + '">' + Math.round(simCfg.tierConv[t] * 100) + '%</b></label><input type="range" min="0" max="60" value="' + Math.round(simCfg.tierConv[t] * 100) + '" data-tier="' + t + '"></div>';
+    });
+    h += '<div><label>30 gem pack price: <b id="v_price">$' + simCfg.packPrice.toFixed(2) + '</b></label><input type="range" min="99" max="999" step="50" value="' + Math.round(simCfg.packPrice * 100) + '" id="price"></div></div>' +
+         '<button class="btn" id="run">Run ' + simCfg.sessions.toLocaleString() + ' sessions</button><div id="simout"></div></div>';
+    $('sim').innerHTML = h;
+    document.querySelectorAll('[data-tier]').forEach(function (el) {
+      el.oninput = function () { simCfg.tierConv[el.dataset.tier] = el.value / 100; $('v_' + el.dataset.tier).textContent = el.value + '%'; };
+    });
+    $('price').oninput = function () { simCfg.packPrice = this.value / 100; $('v_price').textContent = '$' + simCfg.packPrice.toFixed(2); };
+    $('run').onclick = runSim;
+    runSim();
+  }
+  function bar(v, max) { return '<div class="bar"><i style="width:' + Math.min(100, (v / max) * 100) + '%"></i></div>'; }
+  function runSim() {
+    var r = E.simulate(S, { sessions: simCfg.sessions, tierConv: simCfg.tierConv, packPrice: simCfg.packPrice });
+    var h = '<div class="grid">' +
+      '<div class="stat"><b>' + pct(r.completionRate) + '</b><span>Players who reach an ending</span></div>' +
+      '<div class="stat"><b>' + pct(r.payerRate) + '</b><span>Players who buy a gem pack</span></div>' +
+      '<div class="stat"><b>$' + r.arpu.toFixed(3) + '</b><span>Revenue per player</span></div>' +
+      '<div class="stat"><b>$' + r.revenue.toFixed(0) + '</b><span>Total revenue, ' + r.sessions.toLocaleString() + ' sessions</span></div></div>';
+    h += '<h3>Premium choice funnel by tier</h3><table><tr><th>Tier</th><th>Times shown</th><th>Bought</th><th>Rate</th><th>Blocked by low gems</th><th>Gems spent</th></tr>';
+    Object.keys(S.tiers).forEach(function (t) {
+      h += '<tr><td>' + esc(S.tiers[t]) + '</td><td>' + r.offers[t].toLocaleString() + '</td><td>' + r.purchases[t].toLocaleString() + '</td><td>' + (r.offers[t] ? pct(r.purchases[t] / r.offers[t]) : '0%') + '</td><td>' + r.blocked[t].toLocaleString() + '</td><td>' + r.gemsSpent[t].toLocaleString() + '</td></tr>';
+    });
+    h += '</table><h3>Where players end up</h3><table>';
+    var ends = Object.keys(S.nodes).filter(function (id) { return S.nodes[id].ending; });
+    ends.forEach(function (id) {
+      var v = r.endings[id] || 0;
+      h += '<tr><td style="width:220px">' + esc(S.nodes[id].ending.title) + '</td><td>' + bar(v, r.sessions) + '</td><td style="width:70px">' + pct(v / r.sessions) + '</td></tr>';
+    });
+    h += '<tr><td>Quit before an ending</td><td>' + bar(r.quit, r.sessions) + '</td><td>' + pct(r.quit / r.sessions) + '</td></tr></table>';
+    h += '<h3>Drop off by node</h3><table>';
+    Object.keys(r.dropAt).sort(function (a, b) { return r.dropAt[b] - r.dropAt[a]; }).slice(0, 6).forEach(function (id) {
+      h += '<tr><td style="width:220px">' + esc(id) + '</td><td>' + bar(r.dropAt[id], r.quit || 1) + '</td><td style="width:70px">' + pct(r.dropAt[id] / r.sessions) + '</td></tr>';
+    });
+    h += '</table><h3>Revenue by player profile</h3><table><tr><th>Profile</th><th>Sessions</th><th>Revenue</th><th>Per player</th></tr>';
+    Object.keys(r.byPersona).forEach(function (k) {
+      var b = r.byPersona[k];
+      h += '<tr><td>' + esc(k) + '</td><td>' + b.sessions.toLocaleString() + '</td><td>$' + b.revenue.toFixed(0) + '</td><td>$' + (b.revenue / b.sessions).toFixed(3) + '</td></tr>';
+    });
+    h += '</table><p class="note">Assumptions are the sliders above plus three profiles (big spender, regular, free player) with fixed gem balances and quit rates. Use this to compare designs against each other, not to forecast real revenue.</p>';
+    $('simout').innerHTML = h;
+  }
+
+  renderPlay();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "branchline",
+  "version": "0.1.0",
+  "description": "Interactive drama engine with a story validator and monetization simulator",
+  "main": "engine.js",
+  "scripts": { "test": "node test.js" },
+  "author": "Elga Roberson"
+}
